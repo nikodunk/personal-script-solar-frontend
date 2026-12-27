@@ -341,12 +341,12 @@ h1{font-size:20px;margin:24px 0 2px}.dim{color:var(--dim);font-size:14px}
 .err{background:#b3261e;color:#fff;border-radius:10px;padding:12px;margin-top:12px}
 table{width:100%;border-collapse:collapse}td{padding:9px 0;border-top:1px solid var(--line)}
 td:last-child{text-align:right;font-variant-numeric:tabular-nums}summary{cursor:pointer;padding:8px 0}
-.tile:last-child:nth-child(odd){grid-column:1/-1}
 .days{display:flex;gap:8px;margin:12px 0}.days>*{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:40px}
 .days button{cursor:pointer}.days button:disabled{opacity:.4;cursor:default}.days input{min-width:0}
 .chart{position:relative;margin:10px 0}.chart svg{display:block;width:100%;touch-action:pan-y}
 .chart text{fill:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
-.head{display:flex;flex-wrap:wrap;gap:2px 14px;margin-bottom:6px}.head b{margin-right:auto}
+.head{display:flex;flex-wrap:wrap;gap:2px 14px;margin-bottom:6px}.head>b{margin-right:auto}.head span b{color:var(--ink)}
+@media(max-width:480px){.head>b{width:100%}}
 .key{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .tip{position:absolute;top:44px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;white-space:nowrap;box-shadow:0 2px 8px #0003}
 .scroll{overflow:auto;max-height:360px}.scroll td,.scroll th{text-align:right;padding:6px 8px;font-variant-numeric:tabular-nums}.scroll th{position:sticky;top:0;background:var(--bg);font-weight:600}
@@ -362,7 +362,7 @@ const TILES=[
  ["Battery SOC",[/^(bat(tery)? ?)?soc$/i,/^battery (capacity|percentage)$/i]],
  ["Home load",[/^(total |ac )?output active power$/i,/^total active power of the load$/i,/^load active( power)?$/i]],
  ["Grid",[/^(ac input|grid|mains) voltage$/i]]];
-// The Battery tile is worked out from these. A charging current below zero means discharging.
+// The line under the battery SOC is worked out from these. A charging current below zero means discharging.
 const BATTERY={volts:[/^battery voltage$/i,/^batvolt$/i],charge:[/^battery charging current$/i,/^chargecurr$/i],discharge:[/^battery discharg(e|ing) current$/i]};
 const MODE=/^((working|operating) (state|mode)|current state of machine)$/i;
 const MODE_TEXT={"contravariant operation":"Inverter operation"}; // clumsy vendor translations
@@ -370,11 +370,13 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 const show=r=>r&&r.val!==""?(r.val+" "+r.unit).trim():"\u2013";
 const find=(rows,pats)=>{for(const p of pats){const r=rows.find(r=>p.test(r.title.trim()));if(r)return r}};
 const num=r=>r&&r.val!==""&&isFinite(r.val)?+r.val:null;
-function battery(rows){
- const volts=find(rows,BATTERY.volts),v=num(volts),c=num(find(rows,BATTERY.charge)),d=num(find(rows,BATTERY.discharge));
- if(v===null||(c===null&&d===null))return[show(volts),volts?"Voltage":""];
- const w=Math.round(v*((c||0)-(d||0)));
- return[Math.abs(w).toLocaleString()+" W",(w>0?"Charging":w<0?"Discharging":"Idle")+" \u00b7 "+show(volts)];
+function battery(rows){ // the SOC, then what the battery is doing
+ const soc=find(rows,TILES.find(t=>t[0]==="Battery SOC")[1]),volts=find(rows,BATTERY.volts);
+ const v=num(volts),c=num(find(rows,BATTERY.charge)),d=num(find(rows,BATTERY.discharge)),note=[];
+ if(v!==null&&(c!==null||d!==null)){const w=Math.round(v*((c||0)-(d||0)));
+  note.push(w?(w>0?"Charging":"Discharging")+" at "+Math.abs(w).toLocaleString()+" W":"Idle")}
+ if(v!==null)note.push(show(volts));
+ return[show(soc).replace(" %","%"),note.join(", ")];
 }
 const opened={}; // which "All readings" lists are open, by device position
 async function load(){
@@ -394,8 +396,8 @@ async function load(){
    const tiles=el("div","tiles");
    const tile=(label,value,note)=>{const t=el("div","tile");
     t.append(el("div","dim",label),el("div","big",value));if(note)t.append(el("div","dim",note));tiles.append(t)};
-   for(const[label,pats]of TILES){tile(label,show(find(d.readings,pats)));
-    if(label==="Battery SOC")tile("Battery",...battery(d.readings))}
+   for(const[label,pats]of TILES)if(label==="Battery SOC")tile("Battery",...battery(d.readings));
+    else tile(label,show(find(d.readings,pats)));
    const det=el("details"),table=el("table");det.open=opened[i]||false;
    det.ontoggle=()=>{opened[i]=det.open};
    for(const r of d.readings){const tr=el("tr");tr.append(el("td","",r.title),el("td","",show(r)));table.append(tr)}
@@ -406,6 +408,8 @@ async function load(){
 // ---- history. Names here are the TILES above; each inner list is one chart.
 const CHARTS=[["Power",["Home load","Solar"]],["Battery SOC",["Battery SOC"]],["Grid",["Grid"]]];
 const COLOR={"Home load":"--s1",Solar:"--s2","Battery SOC":"--s3",Grid:"--s4"};
+// The inverter's own counters for the day, shown as totals on the Power chart.
+const DAY_TOTAL={Solar:[/^pv power generation on the day$/i],"Home load":[/^load power consumption on the day$/i]};
 const byId=id=>document.getElementById(id);
 const two=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate());
 const clock=m=>two(Math.floor(m/60))+":"+two(m%60);
@@ -417,6 +421,21 @@ function series(label,dev){
  const c=find(dev.columns,TILES.find(t=>t[0]===label)[1]);if(!c)return null;
  const kilo=/^kw$/i.test(c.unit);
  return{label,unit:kilo?"W":c.unit,color:"var("+COLOR[label]+")",values:kilo?c.values.map(v=>v==null?v:v*1000):c.values};
+}
+// The day's energy for one line. The counters reset some minutes after midnight, so until
+// then they still hold yesterday's total; the area under the line stands in, marked as "\u2248".
+function dayTotal(s,dev){
+ const c=DAY_TOTAL[s.label]&&s.unit==="W"?find(dev.columns,DAY_TOTAL[s.label]):null,mins=dev.minutes;
+ if(!DAY_TOTAL[s.label]||s.unit!=="W")return null;
+ if(c&&/^k?wh$/i.test(c.unit)){
+  const at=mins.map((m,i)=>[m,c.values[i]]).filter(a=>a[1]!=null),last=at[at.length-1][1];
+  const reset=at.some((a,i)=>i&&a[1]<at[i-1][1]);
+  if(reset||at[0][1]===0||at[0][0]>=60)return(/^wh$/i.test(c.unit)?last/1000:last).toFixed(1)+" kWh";
+ }
+ let wh=0,prev=null;
+ mins.forEach((m,i)=>{const v=s.values[i];if(v==null){prev=null;return}
+  if(prev&&m-prev[0]<=20)wh+=(v+prev[1])/2*(m-prev[0])/60;prev=[m,v]});
+ return"\u2248 "+(wh/1000).toFixed(1)+" kWh";
 }
 function scale(list){
  const unit=list[0].unit,all=list.flatMap(s=>s.values).filter(v=>v!=null);
@@ -432,7 +451,7 @@ function chart(title,list,mins,W){
  const x=m=>L+m/1440*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
  const box=el("div","tile chart"),head=el("div","head");head.append(el("b","",title+" ("+unit+")"));
  const key=s=>{const k=el("span","key");k.style.background=s.color;return k};
- if(list.length>1)for(const s of list){const g=el("span","dim");g.append(key(s),s.label);head.append(g)}
+ if(list.length>1||list[0].total)for(const s of list){const g=el("span","dim");g.append(key(s),s.label);if(s.total)g.append(" ",el("b","",s.total));head.append(g)}
  const g=svg("svg",{viewBox:"0 0 "+W+" "+H,height:H,tabindex:0,role:"img","aria-label":title+" over the day. Use the arrow keys to read values, or open the table below."});
  for(let i=0;i<=Math.round((hi-lo)/step);i++){const v=lo+i*step;
   g.append(svg("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:"var(--line)"}),
@@ -469,6 +488,7 @@ function drawHistory(){
   const table=[];
   for(const[title,labels]of CHARTS){
    const list=labels.map(l=>series(l,d)).filter(Boolean);table.push(...list);
+   for(const s of list)s.total=dayTotal(s,d);
    // One axis per chart: a series in another unit gets a chart of its own.
    for(const u of new Set(list.map(s=>s.unit)))out.append(chart(title,list.filter(s=>s.unit===u),d.minutes,W))}
   if(!table.length){out.append(el("p","dim","There are readings for this day, but none of their names match the patterns in TILES. Run with --dump-history to see the names."));return}
