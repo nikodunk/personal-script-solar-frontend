@@ -6,9 +6,11 @@ An personal-use replacement for the horrible dessmonitor.com/smartESS clients. T
 
 Copy .env.example to .env, fill in your credentials (SOLAR_USERNAME, SOLAR_PASSWORD), run:
 
-`uv run solar_monitor.py`
+```sh
+uv run solar_monitor.py
+```
 
-and go to localhost:8080.
+and go to `localhost:8080`.
 
 
 ## Remote hosting
