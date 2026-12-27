@@ -15,3 +15,6 @@ and go to `localhost:8080`.
 
 ## Remote hosting
 Alternatively, host the container on your server, desktop or Pi and access 8080 through Tailscale. Or hook it up to a domain of your choosing. 
+
+
+![](/demo.jpg)
