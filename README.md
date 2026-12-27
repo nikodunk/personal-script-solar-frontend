@@ -1,6 +1,7 @@
 # Solar frontend replacement
 
-An ephemeral app for personal use that replaces for the horrible [dessmonitor.com](https://www.dessmonitor.com/)/[smartESS](https://apps.apple.com/us/app/smartess/id1334656760) clients for PowMr solar hybrid inverters. This is LLM reverse-engineered for a personal use/hosting - logins are hard-coded. Fill your credentials into the env, host the docker container on a server, Pi or your desktop and roll.
+An ephemeral app for personal use that replaces for the horrible [dessmonitor.com](https://www.dessmonitor.com/)/[smartESS](https://apps.apple.com/us/app/smartess/id1334656760) clients for Alibaba solar hybrid inverters (like the PowMr series). This is single-user throwaway web app that an LLM reverse-engineered for a personal use/hosting - logins are set in an environment variable. Dessmonitor kindly still handles all the CAN/timeseries storage/hosting, this just replaces the client app. But this makes it good enough IMO.
+
 
 ## Getting Started
 
@@ -14,7 +15,8 @@ and go to `localhost:8080`.
 
 
 ## Remote hosting
-Alternatively, host the container on your server, desktop or Pi and access 8080 through Tailscale. Or hook it up to a domain of your choosing. 
+
+Alternatively, host the docker container on your server, desktop or Pi and access 8080 through Tailscale. Or hook it up to a domain of your choosing. 
 
 
 ![](/demo.jpg)
