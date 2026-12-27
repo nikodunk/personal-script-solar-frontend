@@ -1,6 +1,6 @@
 # Solar frontend replacement
 
-An ephemeral app for personal use that replaces for the horrible [dessmonitor.com](https://www.dessmonitor.com/)/smartESS clients. This is an ephemeral LLM generated/reverse-engineered client for personal use - logins are hard-coded. Fill your credentials into the env, host the docker container on a server, Pi or your desktop and roll.
+An ephemeral app for personal use that replaces for the horrible [dessmonitor.com](https://www.dessmonitor.com/)/[smartESS](https://apps.apple.com/us/app/smartess/id1334656760) clients for PowMr solar hybrid inverters. This is an ephemeral LLM generated/reverse-engineered client for personal use - logins are hard-coded. Fill your credentials into the env, host the docker container on a server, Pi or your desktop and roll.
 
 ## Getting Started
 
