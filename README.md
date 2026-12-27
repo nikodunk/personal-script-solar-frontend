@@ -1,4 +1,4 @@
-# solar-dessmonitor-gridess-frontend-replacement
+# Solar frontend replacement
 
 An personal-use replacement for the horrible dessmonitor.com/smartESS clients. This is an ephemeral LLM generated/reverse-engineered client for personal use - logins are hard-coded. Fill your credentials into the env, host the docker container on a server, Pi or your desktop and roll.
 
