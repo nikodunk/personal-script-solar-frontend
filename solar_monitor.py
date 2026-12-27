@@ -362,20 +362,33 @@ const TILES=[
  ["Battery SOC",[/^(bat(tery)? ?)?soc$/i,/^battery (capacity|percentage)$/i]],
  ["Home load",[/^(total |ac )?output active power$/i,/^total active power of the load$/i,/^load active( power)?$/i]],
  ["Grid",[/^(ac input|grid|mains) voltage$/i]]];
-// The line under the battery SOC is worked out from these. A charging current below zero means discharging.
-const BATTERY={volts:[/^battery voltage$/i,/^batvolt$/i],charge:[/^battery charging current$/i,/^chargecurr$/i],discharge:[/^battery discharg(e|ing) current$/i]};
+// The line under the battery SOC is worked out from these. ChargeCurr is
+// signed: above zero is discharging, below is charging. It also idles at up to -1.2 A.
+const BATTERY={volts:[/^battery voltage$/i,/^batvolt$/i],signed:[/^chargecurr$/i],charge:[/^battery charging current$/i],discharge:[/^battery discharg(e|ing) current$/i]};
 const MODE=/^((working|operating) (state|mode)|current state of machine)$/i;
 const MODE_TEXT={"contravariant operation":"Inverter operation"}; // clumsy vendor translations
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const show=r=>r&&r.val!==""?(r.val+" "+r.unit).trim():"\u2013";
 const find=(rows,pats)=>{for(const p of pats){const r=rows.find(r=>p.test(r.title.trim()));if(r)return r}};
 const num=r=>r&&r.val!==""&&isFinite(r.val)?+r.val:null;
+const GRID={amps:[/^grid current$/i],kwh:[/^power consumption from the mains on the day of the load$/i]};
+function today(rows,pats){ // "0.2 kWh today", or nothing if the inverter has no such counter
+ // The counters still hold yesterday's total until they reset, up to half an hour after midnight.
+ const kwh=pats&&find(rows,pats),stamp=rows.find(r=>/^timestamp$/i.test(r.title));
+ return num(kwh)===null||(stamp&&/ 00:[0-2]/.test(stamp.val))?"":show(kwh)+" today";
+}
+function grid(rows){ // import power, then the day's import and the voltage
+ const volts=find(rows,TILES.find(t=>t[0]==="Grid")[1]),v=num(volts),a=num(find(rows,GRID.amps));
+ if(v===null||a===null)return[show(volts)];
+ return[Math.round(v*a).toLocaleString()+" W",[today(rows,GRID.kwh),show(volts).replace(" ","\u00a0")].filter(Boolean).join(", ")];
+}
 function battery(rows){ // the SOC, then what the battery is doing
  const soc=find(rows,TILES.find(t=>t[0]==="Battery SOC")[1]),volts=find(rows,BATTERY.volts);
- const v=num(volts),c=num(find(rows,BATTERY.charge)),d=num(find(rows,BATTERY.discharge)),note=[];
- if(v!==null&&(c!==null||d!==null)){const w=Math.round(v*((c||0)-(d||0)));
-  note.push(w?(w>0?"Charging":"Discharging")+" at "+Math.abs(w).toLocaleString()+" W":"Idle")}
- if(v!==null)note.push(show(volts));
+ const v=num(volts),c=num(find(rows,BATTERY.charge)),d=num(find(rows,BATTERY.discharge)),both=num(find(rows,BATTERY.signed)),note=[];
+ if(v!==null&&(both!==null||c!==null||d!==null)){
+  const out=both===null?(d||0)-(c||0):both<0&&both>-1.5?0:both,w=Math.round(v*out);
+  note.push(w?(w<0?"Charging":"Discharging")+" @ "+Math.abs(w).toLocaleString()+"W":"Idle")}
+ if(v!==null)note.push(show(volts).replace(" ",""));
  return[show(soc).replace(" %","%"),note.join(", ")];
 }
 const opened={}; // which "All readings" lists are open, by device position
@@ -397,7 +410,8 @@ async function load(){
    const tile=(label,value,note)=>{const t=el("div","tile");
     t.append(el("div","dim",label),el("div","big",value));if(note)t.append(el("div","dim",note));tiles.append(t)};
    for(const[label,pats]of TILES)if(label==="Battery SOC")tile("Battery",...battery(d.readings));
-    else tile(label,show(find(d.readings,pats)));
+    else if(label==="Grid")tile("Grid",...grid(d.readings));
+    else tile(label,show(find(d.readings,pats)),today(d.readings,DAY_TOTAL[label]));
    const det=el("details"),table=el("table");det.open=opened[i]||false;
    det.ontoggle=()=>{opened[i]=det.open};
    for(const r of d.readings){const tr=el("tr");tr.append(el("td","",r.title),el("td","",show(r)));table.append(tr)}
@@ -406,10 +420,10 @@ async function load(){
  }catch(e){status.textContent="Lost contact with the local app. Is it still running?"}
 }
 // ---- history. Names here are the TILES above; each inner list is one chart.
-const CHARTS=[["Power",["Home load","Solar"]],["Battery SOC",["Battery SOC"]],["Grid",["Grid"]]];
-const COLOR={"Home load":"--s1",Solar:"--s2","Battery SOC":"--s3",Grid:"--s4"};
-// The inverter's own counters for the day, shown as totals on the Power chart.
-const DAY_TOTAL={Solar:[/^pv power generation on the day$/i],"Home load":[/^load power consumption on the day$/i]};
+const CHARTS=[["Power",["Home load","Solar","Grid import"]],["Battery SOC",["Battery SOC"]],["Grid",["Grid"]]];
+const COLOR={"Home load":"--s1",Solar:"--s2","Battery SOC":"--s4",Grid:"--s3","Grid import":"--s3"};
+// The inverter's own counters for the day, shown on the tiles and as totals on the Power chart.
+const DAY_TOTAL={Solar:[/^pv power generation on the day$/i],"Home load":[/^load power consumption on the day$/i],"Grid import":GRID.kwh};
 const byId=id=>document.getElementById(id);
 const two=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate());
 const clock=m=>two(Math.floor(m/60))+":"+two(m%60);
@@ -418,6 +432,10 @@ let picked=null,shown=null,shownText="",asked=0; // picked: null follows today
 function svg(tag,attrs,text){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);
  for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e}
 function series(label,dev){
+ if(label==="Grid import"){
+  const a=find(dev.columns,GRID.amps),v=find(dev.columns,TILES.find(t=>t[0]==="Grid")[1]);
+  return a&&v?{label,unit:"W",color:"var("+COLOR[label]+")",values:a.values.map((x,i)=>x==null||v.values[i]==null?null:Math.round(x*v.values[i]))}:null;
+ }
  const c=find(dev.columns,TILES.find(t=>t[0]===label)[1]);if(!c)return null;
  const kilo=/^kw$/i.test(c.unit);
  return{label,unit:kilo?"W":c.unit,color:"var("+COLOR[label]+")",values:kilo?c.values.map(v=>v==null?v:v*1000):c.values};
