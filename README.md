@@ -1,8 +1,8 @@
 # Solar frontend replacement
 
-An ephemeral app for personal use that replaces for the horrible [dessmonitor.com](https://www.dessmonitor.com/)/[smartESS](https://apps.apple.com/us/app/smartess/id1334656760) clients for Alibaba solar hybrid inverters (like the PowMr series). 
+An ephemeral app for personal use that replaces for the [dessmonitor.com](https://www.dessmonitor.com/)/[smartESS](https://apps.apple.com/us/app/smartess/id1334656760) web monitor apps for Alibaba solar inverters with an Eybond-collector (like the PowMr series).
 
-This is single-user throwaway web app that an LLM reverse-engineered for a personal use/hosting - logins are set in an environment variable. Dessmonitor kindly still handles all the CAN/timeseries storage/hosting, this just replaces the client app. But this makes it good enough IMO.
+This is single-user web app for personal use that an LLM reverse-engineered from Dessmonitor's api. Logins are set in an environment variable. Dessmonitor/Eybond kindly still handles all the CAN/timeseries storage/api, this just talks to it over REST, replaces the client app and improves it for everyday use.
 
 
 ## Getting Started
