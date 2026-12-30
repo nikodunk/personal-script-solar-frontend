@@ -587,10 +587,11 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}summary{cursor:
 .key{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .tip{position:absolute;top:44px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;white-space:nowrap;box-shadow:0 2px 8px #0003}
 .scroll{overflow:auto;max-height:360px}.scroll td,.scroll th{text-align:right;padding:6px 8px;font-variant-numeric:tabular-nums}.scroll th{position:sticky;top:0;background:var(--bg);font-weight:600}
-.scroll td:first-child,.scroll th:first-child{text-align:left}#charts.busy{opacity:.5}[hidden]{display:none!important}
+.scroll td:first-child,.scroll th:first-child{text-align:left}#charts.busy{opacity:.5}.loading{display:flex;align-items:center;gap:8px;margin:12px 0}.spinner{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--dim);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}[hidden]{display:none!important}
 </style></head><body><div id="status" class="dim">Loading\u2026</div><main id="main"></main>
 <section id="history" hidden><h1>History</h1>
 <div class="days"><button id="prev" aria-label="Previous day">&lsaquo;</button><input id="day" type="date" aria-label="Day"><button id="next" aria-label="Next day">&rsaquo;</button><button id="today">Today</button></div>
+<div id="history-loading" class="loading dim" hidden><span class="spinner" aria-hidden="true"></span>Loading history\u2026</div>
 <div id="charts"></div></section>
 <script>
 // First matching title wins. Edit these if your inverter uses other names.
@@ -859,6 +860,7 @@ function drawHistory(){
   det.open=opened["h"+i]||false;det.ontoggle=()=>{opened["h"+i]=det.open};
   wrap.append(t);det.append(el("summary","","History as a table"),wrap);out.append(det)});
 }
+const showHistoryLoading=on=>{byId("history-loading").hidden=!on};
 async function loadHistory(){
  const today=iso(new Date()),day=picked||today,mine=++asked;
  byId("day").value=day;byId("day").max=today;byId("next").disabled=byId("today").disabled=day>=today;
@@ -868,6 +870,7 @@ async function loadHistory(){
   data=entry.state;
  }else{
   if(moved)byId("charts").className="busy";
+  showHistoryLoading(true);
   try{
    const r=await apiFetch("/api/history?date="+day);if(!r.ok)throw 0;
    const fresh=takeSession(await r.json());
@@ -883,12 +886,14 @@ async function loadHistory(){
    else if(entry&&entry.state)data=Object.assign({},entry.state,{date:day,devices:entry.state.devices||[],error:"Could not load the history for this day."});
    else data={date:day,devices:[],error:"Could not load the history for this day."};
    byId("charts").className="";
+   showHistoryLoading(false);
    const text=JSON.stringify(data);if(text!==shownText){shown=data;shownText=text;drawHistory()}
    return;
   }
  }
  if(mine!==asked)return; // another day was picked meanwhile
  byId("charts").className="";
+ showHistoryLoading(false);
  const text=JSON.stringify(data);if(text!==shownText){shown=data;shownText=text;drawHistory()}
 }
 function goTo(day){picked=day>=iso(new Date())?null:day;loadHistory()}

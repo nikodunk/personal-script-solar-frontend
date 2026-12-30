@@ -20,7 +20,7 @@ and go to `localhost:8080`.
 
 Alternatively, host the docker container on your server, desktop or Pi and access 8080 through Tailscale. Or hook it up to a domain of your choosing.
 
-For Netlify, connect the repo (no build step or dependencies), set `SOLAR_USERNAME` and `SOLAR_PASSWORD` in Site configuration → Environment variables, and deploy. The function in `netlify/functions/app.mjs` handles all routes. Protect the site so its automatic login endpoint is not public.
+For Netlify, connect the repo (no build step or dependencies), set `SOLAR_USERNAME` and `SOLAR_PASSWORD` in Environment Variables, and deploy. The function in `netlify/functions/app.mjs` handles all routes. Protect the site so its automatic login endpoint is not public.
 
 ## Thanks and references
 
