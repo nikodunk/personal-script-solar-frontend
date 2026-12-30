@@ -1051,6 +1051,8 @@ function makeHandler(demo) {
   };
 }
 
+export { makeHandler };
+
 async function main() {
   const args = process.argv.slice(2);
   const demo = args.includes("--demo");
