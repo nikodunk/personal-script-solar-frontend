@@ -10,7 +10,7 @@ This is single-user web app for personal use that an LLM reverse-engineered from
 Copy .env.example to .env, fill in your credentials (SOLAR_USERNAME, SOLAR_PASSWORD), run:
 
 ```sh
-uv run solar_monitor.py
+node index.mjs
 ```
 
 and go to `localhost:8080`.
